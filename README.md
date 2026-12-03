@@ -1,106 +1,161 @@
-# EduManage
+# EduManage — Student Management System
 
-EduManage is a JavaScript MERN project with separate React and Express applications. The frontend uses the Express API for session, student, dashboard, and team operations; MongoDB provides persistent data.
+**EduManage** is a full-stack, multi-tenant Student Management System built with **React 19**, **Vite**, **Tailwind CSS v4**, **Express 5**, and **MongoDB (Mongoose)**. Designed for schools, academies, and universities, it provides secure institutional accounts, student enrollment tracking, real-time analytics, and role-based team access in a crisp, responsive interface.
 
-## Frontend preview
+---
 
-The client includes:
+## Features
 
-- Dashboard with student metrics, department distribution, recent registrations, and activity.
-- Student directory with search, department/status filters, pagination, profile details, add/edit forms, and deletion.
-- Team member directory with role filtering and local invitation/removal interactions.
-- Login, registration, profile settings, and a 404 screen.
-- Responsive navigation, notifications, loading skeletons, and empty states.
+### Authentication & Security
+- **Institutional Registration & Login**: Create an institution administrator workspace or sign in using email and password.
+- **Session Management**: Stateless JWT authentication delivered via `HTTP-only` cookies and `X-Auth-Token` headers, with server-side `tokenVersion` revocation on logout or account deactivation.
+- **Password & Input Hardening**: `bcryptjs` password hashing (12 salt rounds), strict `zod` request validation, `helmet` security headers, and rate-limited auth endpoints.
 
-Authentication uses an HTTP-only JWT cookie. The existing browser-local demo data no longer drives authenticated student or user operations.
+### Student Registry & CRUD
+- **Full Lifecycle Management**: Create, view, edit, and delete student records with unique auto-incremented institutional IDs (`EDU-00001`, `EDU-00002`, ...).
+- **Search, Filtering & Sorting**: Partial, case-insensitive search across name, student ID, email, department, and course, combined with collapsible filters for department, course, academic year, status (`Active`, `Inactive`, `Pending`), and enrollment date range.
+- **Server-Side Pagination**: Configurable page sizes (`10`, `25`, `50`, `100`) and sortable columns (`Student ID`, `Name`, `Department`, `Enrolled`, `Status`).
 
-## Requirements
+### Dashboard & Enrollment Analytics
+- **Live KPI Cards**: Total students, active students, new registrations for the selected window, inactive students, and pending reviews.
+- **Time-Range Analytics**: Switch between `7 Days`, `30 Days`, `90 Days`, `This Year`, or a `Custom` date range (`startDate` – `endDate`).
+- **Visual Breakdown**: Department distribution bars, daily/weekly/monthly registration trend chart, institution-wide enrollment status share, recent registrations table, and inline quick search.
 
-- Node.js 20.19+ or 22.12+
-- npm
-- MongoDB Community Server locally, or a MongoDB connection string
+### Team Access & Multi-Tenant Isolation (RBAC)
+- **Strict Tenant Isolation**: Every query and student counter is scoped by `institutionId`.
+- **Role-Based Access Control**: `Admin` accounts manage institution team members (`Registrar` and `Faculty` invitations via expiring secure links) and can activate/deactivate or remove accounts while protecting the last active administrator.
 
-## Setup
+---
 
-Install the frontend and backend dependencies:
+## Tech Stack
 
-```powershell
-cd client
-npm install
-Copy-Item .env.example .env
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | React 19, React Router 7, Vite 7, Tailwind CSS v4, Lucide Icons, Axios |
+| **Backend** | Node.js (20.19+ / 22.12+), Express 5, Zod, Helmet, Express Rate Limit |
+| **Database** | MongoDB Atlas / Local MongoDB via Mongoose 8 (with local JSON fallback when offline) |
+| **Auth** | JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, HTTP-only cookies |
+| **Testing** | Node.js native test runner (`node --test`), Supertest, `mongodb-memory-server` |
 
-cd ..\server
-npm install
-Copy-Item .env.example .env
+---
+
+## Prerequisites
+
+- **Node.js** `20.19+` or `22.12+`
+- **npm** (workspaces enabled)
+- **MongoDB** (MongoDB Atlas connection string or local MongoDB Community Server)
+
+---
+
+## Environment Configuration
+
+Copy `.env.example` to `.env` in the project root:
+
+```bash
+cp .env.example .env
 ```
 
-Update `server/.env` with a reachable MongoDB URI and a unique `JWT_SECRET` of at least 32 characters. The backend selects the `edumanage` database for local MongoDB and Atlas connections. Do not commit `.env` files. The frontend defaults to `/api`, which Vite proxies to the backend on port 5000.
+Configure the following variables in `.env`:
 
-## Development
+```env
+PORT=3000
+CLIENT_URL=http://localhost:3000
+JWT_EXPIRES_IN=1d
+JWT_SECRET=your-32-character-minimum-secret-key
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/edumanage
+VITE_API_BASE_URL=
+```
 
-Start the backend in one terminal:
+> **Note:** The backend selects the `edumanage` database automatically. If `MONGODB_URI` is omitted or temporarily unreachable, the server falls back to persistent local JSON storage under `server/.data/` so development can continue uninterrupted. Never commit `.env` files to version control.
 
-```powershell
-cd server
+---
+
+## Getting Started
+
+Install workspace dependencies from the repository root:
+
+```bash
+npm install
+```
+
+Start the application (builds the React client and serves both the frontend and Express API on port `3000`):
+
+```bash
 npm run dev
 ```
 
-Start the frontend in another terminal:
+Open **http://localhost:3000** in your browser, or verify service and database status at **http://localhost:3000/api/health**.
 
-```powershell
-cd client
-npm run dev
-```
+---
 
-The Vite development server prints its local URL (normally `http://localhost:5173`). The API listens on `http://localhost:5000`; check `http://localhost:5000/api/health` for service and database status.
+## Available Scripts
 
-The API requires a working `MONGODB_URI` and exits if the database cannot be reached. The server health endpoint reports MongoDB connection state.
+Run these commands from the repository root:
 
-Backend endpoint documentation is available in [server/API.md](server/API.md).
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Build the frontend bundle and start the Express server on port `3000` |
+| `npm run build` | Build the production React frontend (`client/dist`) |
+| `npm start` | Start the Express server in production mode |
+| `npm run lint` | Run ESLint across `@edumanage/client` |
+| `npm test` | Run all 32 backend API & security tests against `mongodb-memory-server` |
 
-## Available scripts
+Workspace-specific scripts (for running Vite HMR separately during UI work):
 
-| Directory | Command | Purpose |
-| --- | --- | --- |
-| `client` | `npm run dev` | Start Vite |
-| `client` | `npm run build` | Create the production frontend bundle |
-| `client` | `npm run preview` | Preview the production bundle |
-| `client` | `npm run lint` | Run ESLint |
-| `server` | `npm run dev` | Start the API with Node watch mode |
-| `server` | `npm start` | Start the API |
+- `npm run dev --workspace=@edumanage/client` — Start Vite dev server
+- `npm run dev --workspace=@edumanage/server` — Start Express API in `--watch` mode
 
-## Project layout
+---
+
+## API Overview
+
+Full request/response documentation is available in [`server/API.md`](server/API.md). Core route groups include:
+
+- `GET /api/health` — Service and MongoDB connection status
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/accept-invitation` — Authentication & sessions
+- `GET /api/dashboard/stats` — KPI totals, department & status breakdowns, trend buckets, and recent registrations
+- `GET/POST /api/students`, `GET/PUT/DELETE /api/students/:id` — Student registry CRUD, search, filtering, sorting, and pagination
+- `GET/PUT /api/users/me`, `GET /api/users`, `POST /api/users/invite`, `GET/PUT/DELETE /api/users/:id` — Profile and Admin team management
+
+---
+
+## Project Structure
 
 ```text
 edumanage/
 ├── client/
+│   ├── public/               # Favicon and static assets
 │   ├── src/
-│   │   ├── app/          # Application entry and route composition
-│   │   ├── components/   # Shared layout and UI components
-│   │   ├── context/      # Browser-local demo state
-│   │   ├── data/         # Demo data
-│   │   ├── features/     # Reserved for feature modules
-│   │   ├── lib/          # Shared client utilities and API instance
-│   │   ├── pages/        # Dashboard, student, account, and auth screens
-│   │   ├── main.jsx
-│   │   └── index.css
-│   ├── .env.example
+│   │   ├── app/              # App root, routing, chunk retry & error boundary
+│   │   ├── assets/           # Auth showcase imagery
+│   │   ├── components/       # Shell layout, BrandLogo, AuthShowcase, UI primitives
+│   │   ├── context/          # Global auth, dashboard, and directory state
+│   │   ├── lib/              # Axios API client and error helpers
+│   │   ├── pages/            # Dashboard, Students, StudentFormPage, StudentDetails, Users, Profile, Auth
+│   │   ├── index.css         # Tailwind CSS v4 theme tokens and component layer styles
+│   │   └── main.jsx
 │   ├── index.html
 │   ├── package.json
 │   └── vite.config.js
 ├── server/
 │   ├── src/
-│   │   ├── config/       # Environment and database configuration
-│   │   ├── controllers/  # Request handlers
-│   │   ├── middleware/   # Express middleware and error handling
-│   │   ├── models/       # Mongoose models
-│   │   ├── routes/       # API routes
-│   │   ├── services/     # Business logic
-│   │   ├── utils/        # Shared server utilities
-│   │   ├── app.js
-│   │   └── server.js
-│   ├── .env.example
+│   │   ├── config/           # Environment validation (Zod) and MongoDB connection
+│   │   ├── controllers/      # Route handlers for auth, dashboard, students, users
+│   │   ├── middleware/       # Auth, RBAC, rate limiting, validation, error handler
+│   │   ├── models/           # Mongoose schemas (User, Student, Counter)
+│   │   ├── routes/           # Express API routers
+│   │   ├── services/         # Student domain logic and counter sequencing
+│   │   ├── store/            # Local persistent fallback store
+│   │   ├── utils/            # JWT helpers, HttpError, response serializers
+│   │   ├── validators/       # Strict Zod schemas
+│   │   ├── app.js            # Express app & SPA static serving
+│   │   └── server.js         # Entry point
+│   ├── test/
+│   │   └── api.test.js       # 32 automated API, RBAC, and tenant isolation tests
+│   ├── API.md
 │   └── package.json
+├── .env.example
 ├── .gitignore
+├── package.json
 └── README.md
 ```
