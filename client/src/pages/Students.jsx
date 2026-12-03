@@ -247,8 +247,8 @@ export default function Students() {
         <div className="flex flex-col gap-4 border-y border-zinc-200 bg-zinc-50/60 px-6 py-4 lg:flex-row lg:items-end lg:justify-between">
           <label className="field flex-1 lg:max-w-md">
             <span className="field-label">Search</span>
-            <div className="relative flex items-center">
-              <Search size={16} className="pointer-events-none absolute left-3.5 text-zinc-400" />
+            <div className="group relative flex items-center">
+              <Search size={16} className="pointer-events-none absolute left-3.5 text-zinc-400 transition-colors group-focus-within:text-blue-600" />
               <input
                 className="text-input pl-10"
                 value={searchDraft}

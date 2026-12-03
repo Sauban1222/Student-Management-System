@@ -207,7 +207,12 @@ function RecentRegistrations({ items, loading, error }) {
         </div>
       ) : items.length === 0 ? (
         <div className="px-6 pb-6">
-          <ChartEmptyState message="No student registrations were found in this date range." />
+          <div className="flex min-h-[160px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-zinc-200 bg-zinc-50/70 px-4 py-6 text-center">
+            <p className="text-sm text-zinc-500">No student registrations found in this period.</p>
+            <LinkButton to="/students/new" size="sm">
+              <Plus size={14} /> Add student
+            </LinkButton>
+          </div>
         </div>
       ) : (
         <div className="overflow-x-auto">

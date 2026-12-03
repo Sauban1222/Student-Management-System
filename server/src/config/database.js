@@ -8,19 +8,19 @@ export function isDatabaseConnected() {
 
 export async function connectToDatabase(uri, { log = console } = {}) {
   if (!uri) {
-    log.warn('[EduManage] No MONGODB_URI configured — running with in-memory data store.')
+    log.warn('[EduManage] No MONGODB_URI configured — using persistent local storage (server/.data).')
     return false
   }
 
   try {
     await mongoose.connect(uri, {
       dbName: 'edumanage',
-      serverSelectionTimeoutMS: 3_000,
+      serverSelectionTimeoutMS: 5_000,
     })
     log.info(`Connected to MongoDB (${mongoose.connection.host}/${mongoose.connection.name}).`)
     return true
   } catch (error) {
-    log.warn(`[EduManage] MongoDB not connected (${error.message}) — running with in-memory data store.`)
+    log.warn(`[EduManage] MongoDB connection failed (${error.message}) — falling back to local storage.`)
     return false
   }
 }

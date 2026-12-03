@@ -1,12 +1,18 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import bcrypt from 'bcryptjs'
 import mongoose from 'mongoose'
 import HttpError from '../utils/HttpError.js'
 import { presentStudent, presentUser } from '../utils/responses.js'
 
+const dataDir = path.resolve(import.meta.dirname, '../../.data')
+const storeFile = path.join(dataDir, 'edumanage-store.json')
+const isTestEnv = process.env.NODE_ENV === 'test'
+
 const users = []
 const students = []
 const counters = new Map()
-let seeded = false
+let loaded = false
 
 function newObjectId() {
   return new mongoose.Types.ObjectId().toString()
@@ -16,129 +22,58 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function daysAgoDate(daysAgo) {
-  const date = new Date()
-  date.setUTCDate(date.getUTCDate() - daysAgo)
-  return date
+function reviveDates(record, dateFields) {
+  const copy = { ...record }
+  for (const field of dateFields) {
+    if (copy[field]) copy[field] = new Date(copy[field])
+  }
+  return copy
 }
 
-function ensureSeeded() {
-  if (seeded) return
-  seeded = true
+function loadStore() {
+  if (loaded) return
+  loaded = true
+  if (isTestEnv) return
 
-  const institutionId = newObjectId()
-  const institutionName = 'Northstar University'
-  const demoPasswordHash = bcrypt.hashSync('Password123!', 10)
-  const now = new Date()
-
-  users.push(
-    {
-      _id: newObjectId(),
-      fullName: 'Alex Morgan',
-      email: 'alex.morgan@northstar.edu',
-      password: demoPasswordHash,
-      role: 'Admin',
-      jobTitle: '',
-      institutionName,
-      institutionId,
-      phone: '+1 (415) 555-0101',
-      avatar: '',
-      isActive: true,
-      tokenVersion: 0,
-      createdAt: daysAgoDate(35),
-      updatedAt: now,
-    },
-    {
-      _id: newObjectId(),
-      fullName: 'Jamie Chen',
-      email: 'jamie.chen@northstar.edu',
-      password: demoPasswordHash,
-      role: 'User',
-      jobTitle: 'Registrar',
-      institutionName,
-      institutionId,
-      phone: '+1 (415) 555-0102',
-      avatar: '',
-      isActive: true,
-      tokenVersion: 0,
-      createdAt: daysAgoDate(28),
-      updatedAt: now,
-    },
-    {
-      _id: newObjectId(),
-      fullName: 'Taylor Brooks',
-      email: 'taylor.brooks@northstar.edu',
-      password: demoPasswordHash,
-      role: 'User',
-      jobTitle: 'Faculty',
-      institutionName,
-      institutionId,
-      phone: '+1 (415) 555-0103',
-      avatar: '',
-      isActive: true,
-      tokenVersion: 0,
-      createdAt: daysAgoDate(20),
-      updatedAt: now,
-    },
-    {
-      _id: newObjectId(),
-      fullName: 'Sam Rivera',
-      email: 'sam.rivera@northstar.edu',
-      password: demoPasswordHash,
-      role: 'User',
-      jobTitle: 'Faculty',
-      institutionName,
-      institutionId,
-      phone: '',
-      avatar: '',
-      isActive: false,
-      tokenVersion: 0,
-      createdAt: daysAgoDate(5),
-      updatedAt: now,
-    },
-  )
-
-  const seedStudents = [
-    { studentId: 'EDU-24081', fullName: 'Olivia Rhye', email: 'olivia.rhye@northstar.edu', department: 'Engineering', course: 'Computer Science', status: 'Active', year: 'Year 2', phone: '+1 (415) 555-0132', gender: 'Female', location: 'San Francisco, CA', address: '420 Market St, San Francisco, CA', daysAgo: 1 },
-    { studentId: 'EDU-24080', fullName: 'Phoenix Baker', email: 'phoenix.baker@northstar.edu', department: 'Business', course: 'Business Administration', status: 'Active', year: 'Year 3', phone: '+1 (415) 555-0141', gender: 'Non-binary', location: 'Oakland, CA', address: '1800 Broadway, Oakland, CA', daysAgo: 3 },
-    { studentId: 'EDU-24079', fullName: 'Lana Steiner', email: 'lana.steiner@northstar.edu', department: 'Design', course: 'Visual Communication', status: 'Active', year: 'Year 1', phone: '+1 (415) 555-0198', gender: 'Female', location: 'San Jose, CA', address: '215 Almaden Blvd, San Jose, CA', daysAgo: 5 },
-    { studentId: 'EDU-24078', fullName: 'Demi Wilkinson', email: 'demi.wilkinson@northstar.edu', department: 'Engineering', course: 'Data Science', status: 'Inactive', year: 'Year 2', phone: '+1 (415) 555-0127', gender: 'Female', location: 'Berkeley, CA', address: '2450 Shattuck Ave, Berkeley, CA', daysAgo: 8 },
-    { studentId: 'EDU-24077', fullName: 'Candice Wu', email: 'candice.wu@northstar.edu', department: 'Arts & Humanities', course: 'English Literature', status: 'Active', year: 'Year 4', phone: '+1 (415) 555-0173', gender: 'Female', location: 'Palo Alto, CA', address: '540 University Ave, Palo Alto, CA', daysAgo: 11 },
-    { studentId: 'EDU-24076', fullName: 'Natali Craig', email: 'natali.craig@northstar.edu', department: 'Business', course: 'Marketing', status: 'Active', year: 'Year 1', phone: '+1 (415) 555-0166', gender: 'Female', location: 'Fremont, CA', address: '39100 Paseo Padre Pkwy, Fremont, CA', daysAgo: 14 },
-    { studentId: 'EDU-24075', fullName: 'Drew Cano', email: 'drew.cano@northstar.edu', department: 'Sciences', course: 'Environmental Science', status: 'Pending', year: 'Year 2', phone: '+1 (415) 555-0119', gender: 'Male', location: 'Sacramento, CA', address: '910 Capitol Mall, Sacramento, CA', daysAgo: 17 },
-    { studentId: 'EDU-24074', fullName: 'Orlando Diggs', email: 'orlando.diggs@northstar.edu', department: 'Engineering', course: 'Computer Science', status: 'Active', year: 'Year 3', phone: '+1 (415) 555-0155', gender: 'Male', location: 'San Francisco, CA', address: '710 Mission St, San Francisco, CA', daysAgo: 21 },
-    { studentId: 'EDU-24073', fullName: 'Andi Lane', email: 'andi.lane@northstar.edu', department: 'Design', course: 'Product Design', status: 'Active', year: 'Year 1', phone: '+1 (415) 555-0195', gender: 'Female', location: 'San Mateo, CA', address: '120 E 3rd Ave, San Mateo, CA', daysAgo: 25 },
-    { studentId: 'EDU-24072', fullName: 'Kate Morrison', email: 'kate.morrison@northstar.edu', department: 'Sciences', course: 'Biology', status: 'Inactive', year: 'Year 4', phone: '+1 (415) 555-0184', gender: 'Female', location: 'Daly City, CA', address: '88 Gellert Blvd, Daly City, CA', daysAgo: 28 },
-  ]
-
-  for (const item of seedStudents) {
-    const createdAt = daysAgoDate(item.daysAgo)
-    students.push({
-      _id: newObjectId(),
-      studentId: item.studentId,
-      institutionId,
-      fullName: item.fullName,
-      email: item.email,
-      phone: item.phone,
-      gender: item.gender,
-      department: item.department,
-      course: item.course,
-      enrollmentDate: new Date(`${createdAt.toISOString().slice(0, 10)}T00:00:00.000Z`),
-      status: item.status,
-      year: item.year,
-      location: item.location,
-      address: item.address,
-      createdAt,
-      updatedAt: createdAt,
-    })
+  try {
+    if (!fs.existsSync(storeFile)) return
+    const raw = JSON.parse(fs.readFileSync(storeFile, 'utf8'))
+    if (Array.isArray(raw.users)) {
+      users.push(...raw.users.map((u) => reviveDates(u, ['createdAt', 'updatedAt', 'invitationExpiresAt'])))
+    }
+    if (Array.isArray(raw.students)) {
+      students.push(...raw.students.map((s) => reviveDates(s, ['enrollmentDate', 'createdAt', 'updatedAt'])))
+    }
+    if (raw.counters && typeof raw.counters === 'object') {
+      for (const [k, v] of Object.entries(raw.counters)) {
+        counters.set(k, Number(v) || 0)
+      }
+    }
+  } catch (error) {
+    console.warn(`[EduManage] Could not load local store (${error.message}); starting with empty store.`)
   }
+}
 
-  counters.set(institutionId, 24081)
+function saveStore() {
+  if (isTestEnv) return
+  try {
+    fs.mkdirSync(dataDir, { recursive: true })
+    const payload = {
+      users,
+      students,
+      counters: Object.fromEntries(counters.entries()),
+    }
+    const tempFile = `${storeFile}.tmp`
+    fs.writeFileSync(tempFile, JSON.stringify(payload, null, 2), 'utf8')
+    fs.renameSync(tempFile, storeFile)
+  } catch (error) {
+    console.warn(`[EduManage] Failed to persist local store: ${error.message}`)
+  }
 }
 
 export const memoryStore = {
   async createUser({ fullName, email, password, institutionName, phone = '', role = 'User', jobTitle = '', institutionId, isActive = true, invitationTokenHash, invitationExpiresAt }) {
-    ensureSeeded()
+    loadStore()
     const normalizedEmail = email.toLowerCase().trim()
     if (users.some((u) => u.email === normalizedEmail)) {
       throw new HttpError(409, 'A record with that value already exists.', [{ field: 'email', message: 'email must be unique.' }])
@@ -163,16 +98,17 @@ export const memoryStore = {
       updatedAt: now,
     }
     users.push(user)
+    saveStore()
     return user
   },
 
   async findUserByEmail(email) {
-    ensureSeeded()
+    loadStore()
     return users.find((u) => u.email === email.toLowerCase().trim()) || null
   },
 
   async findUserById(id) {
-    ensureSeeded()
+    loadStore()
     return users.find((u) => u._id === id.toString()) || null
   },
 
@@ -181,16 +117,17 @@ export const memoryStore = {
   },
 
   async incrementTokenVersion(userId) {
-    ensureSeeded()
+    loadStore()
     const user = users.find((u) => u._id === userId.toString())
     if (user) {
       user.tokenVersion = (user.tokenVersion ?? 0) + 1
       user.updatedAt = new Date()
+      saveStore()
     }
   },
 
   async acceptInvitation(tokenHash, password) {
-    ensureSeeded()
+    loadStore()
     const now = new Date()
     const user = users.find(
       (u) => u.invitationTokenHash === tokenHash && u.invitationExpiresAt && u.invitationExpiresAt > now && !u.isActive,
@@ -201,11 +138,12 @@ export const memoryStore = {
     user.invitationTokenHash = undefined
     user.invitationExpiresAt = undefined
     user.updatedAt = now
+    saveStore()
     return user
   },
 
   async listUsers(institutionId, { page, limit, search, role, isActive }) {
-    ensureSeeded()
+    loadStore()
     const instId = institutionId.toString()
     let list = users.filter((u) => u.institutionId === instId)
     if (role === 'Admin') list = list.filter((u) => u.role === 'Admin')
@@ -232,14 +170,14 @@ export const memoryStore = {
   },
 
   async getUser(institutionId, id) {
-    ensureSeeded()
+    loadStore()
     const user = users.find((u) => u._id === id.toString() && u.institutionId === institutionId.toString())
     if (!user) throw new HttpError(404, 'User not found.')
     return presentUser(user)
   },
 
   async updateUser(institutionId, id, updates) {
-    ensureSeeded()
+    loadStore()
     const target = users.find((u) => u._id === id.toString() && u.institutionId === institutionId.toString())
     if (!target) throw new HttpError(404, 'User not found.')
 
@@ -255,11 +193,12 @@ export const memoryStore = {
       target.tokenVersion = (target.tokenVersion ?? 0) + 1
     }
     Object.assign(target, updates, { updatedAt: new Date() })
+    saveStore()
     return presentUser(target)
   },
 
   async removeUser(institutionId, id, currentUserId) {
-    ensureSeeded()
+    loadStore()
     const idx = users.findIndex((u) => u._id === id.toString() && u.institutionId === institutionId.toString())
     if (idx === -1) throw new HttpError(404, 'User not found.')
     const target = users[idx]
@@ -273,11 +212,12 @@ export const memoryStore = {
       }
     }
     users.splice(idx, 1)
+    saveStore()
     return { id: target._id }
   },
 
   async updateProfile(userId, updates) {
-    ensureSeeded()
+    loadStore()
     const target = users.find((u) => u._id === userId.toString())
     if (!target) throw new HttpError(404, 'User not found.')
     if (updates.email) {
@@ -295,11 +235,12 @@ export const memoryStore = {
         }
       }
     }
+    saveStore()
     return presentUser(target)
   },
 
   async listStudents(institutionId, query) {
-    ensureSeeded()
+    loadStore()
     const instId = institutionId.toString()
     let list = students.filter((s) => s.institutionId === instId)
     if (query.department) list = list.filter((s) => s.department === query.department)
@@ -360,7 +301,7 @@ export const memoryStore = {
   },
 
   async getStudent(institutionId, id) {
-    ensureSeeded()
+    loadStore()
     const instId = institutionId.toString()
     const student = students.find((s) => s.institutionId === instId && (s._id === id || s.studentId === id))
     if (!student) throw new HttpError(404, 'Student not found.')
@@ -368,14 +309,14 @@ export const memoryStore = {
   },
 
   async createStudent(institutionId, data) {
-    ensureSeeded()
+    loadStore()
     const instId = institutionId.toString()
     const normalizedEmail = data.email.toLowerCase().trim()
     if (students.some((s) => s.institutionId === instId && s.email === normalizedEmail)) {
       throw new HttpError(409, 'A record with that value already exists.', [{ field: 'email', message: 'email must be unique.' }])
     }
 
-    const nextSeq = (counters.get(instId) || 0) + 1
+    const nextSeq = (counters.get(instId) || 24000) + 1
     counters.set(instId, nextSeq)
 
     const now = new Date()
@@ -398,11 +339,12 @@ export const memoryStore = {
       updatedAt: now,
     }
     students.push(student)
+    saveStore()
     return presentStudent(student)
   },
 
   async updateStudent(institutionId, id, data) {
-    ensureSeeded()
+    loadStore()
     const instId = institutionId.toString()
     const student = students.find((s) => s.institutionId === instId && (s._id === id || s.studentId === id))
     if (!student) throw new HttpError(404, 'Student not found.')
@@ -420,20 +362,22 @@ export const memoryStore = {
     }
 
     Object.assign(student, updates, { updatedAt: new Date() })
+    saveStore()
     return presentStudent(student)
   },
 
   async deleteStudent(institutionId, id) {
-    ensureSeeded()
+    loadStore()
     const instId = institutionId.toString()
     const idx = students.findIndex((s) => s.institutionId === instId && (s._id === id || s.studentId === id))
     if (idx === -1) throw new HttpError(404, 'Student not found.')
     const [removed] = students.splice(idx, 1)
+    saveStore()
     return presentStudent(removed)
   },
 
   getAllInstitutionStudents(institutionId) {
-    ensureSeeded()
+    loadStore()
     const instId = institutionId.toString()
     return students.filter((s) => s.institutionId === instId)
   },

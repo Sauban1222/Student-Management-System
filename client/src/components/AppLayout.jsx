@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ChevronDown, GraduationCap, HelpCircle, LayoutDashboard,
+  ChevronDown, GraduationCap, LayoutDashboard,
   LogOut, Menu, Plus, Search, Settings, Users, X,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
@@ -23,7 +23,7 @@ const navigation = [
 
 function Sidebar({ mobileOpen, onClose, onSignOut, signingOut }) {
   const location = useLocation()
-  const { students, dashboardStats, profile, isAdmin, notify } = useApp()
+  const { students, dashboardStats, profile, isAdmin } = useApp()
 
   return (
     <>
@@ -71,7 +71,7 @@ function Sidebar({ mobileOpen, onClose, onSignOut, signingOut }) {
                         const active = isActive || (to === '/students' && location.pathname.startsWith('/students'))
                         return `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors ${
                           active
-                            ? 'bg-blue-50 font-semibold text-blue-700'
+                            ? 'bg-zinc-950 font-semibold text-white'
                             : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
                         }`
                       }}
@@ -79,7 +79,9 @@ function Sidebar({ mobileOpen, onClose, onSignOut, signingOut }) {
                       <Icon size={18} strokeWidth={1.9} />
                       <span className="flex-1 truncate">{label}</span>
                       {label === 'Students' && (
-                        <span className="font-mono-tabular text-xs font-medium text-zinc-500">
+                        <span className={`font-mono-tabular text-xs font-medium ${
+                          location.pathname.startsWith('/students') ? 'text-blue-400' : 'text-zinc-500'
+                        }`}>
                           {dashboardStats?.totalStudents ?? students.length}
                         </span>
                       )}
@@ -92,14 +94,6 @@ function Sidebar({ mobileOpen, onClose, onSignOut, signingOut }) {
         </nav>
 
         <div className="mt-auto space-y-1 border-t border-zinc-200 pt-4">
-          <button
-            type="button"
-            onClick={() => notify('Support is available at support@edumanage.example')}
-            className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
-          >
-            <HelpCircle size={18} strokeWidth={1.9} />
-            <span>Help & support</span>
-          </button>
           <button
             type="button"
             onClick={onSignOut}

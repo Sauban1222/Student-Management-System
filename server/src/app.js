@@ -32,10 +32,10 @@ app.get('/api/health', (_req, res) => {
   const connected = isDatabaseConnected()
   res.status(200).json({
     success: true,
-    message: connected ? 'Service is healthy.' : 'Service is healthy (in-memory store).',
+    message: connected ? 'Service is healthy (MongoDB connected).' : 'Service is healthy (local persistent store).',
     data: {
       status: 'ok',
-      database: connected ? 'connected' : 'in-memory',
+      database: connected ? 'mongodb' : 'local',
     },
   })
 })

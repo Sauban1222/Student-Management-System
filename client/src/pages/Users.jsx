@@ -111,8 +111,8 @@ export default function Users() {
         <div className="flex flex-col gap-3 border-b border-zinc-200 bg-zinc-50/60 px-6 py-4 sm:flex-row sm:items-end sm:justify-between">
           <label className="field flex-1 sm:max-w-sm">
             <span className="field-label">Search team</span>
-            <div className="relative flex items-center">
-              <Search size={16} className="pointer-events-none absolute left-3.5 text-zinc-400" />
+            <div className="group relative flex items-center">
+              <Search size={16} className="pointer-events-none absolute left-3.5 text-zinc-400 transition-colors group-focus-within:text-blue-600" />
               <input
                 className="text-input pl-10"
                 value={query}

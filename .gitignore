@@ -14,6 +14,9 @@ coverage/
 *.log
 npm-debug.log*
 
+# Local fallback data store
+server/.data/
+
 # Editor and OS files
 .vscode/
 .idea/

@@ -12,28 +12,28 @@ export default function AuthShowcase({
           src={authCampusImage}
           alt="Sunlit university library atrium with oak bookshelves and concrete arches"
           referrerPolicy="no-referrer"
-          className="h-full w-full object-cover opacity-80"
+          className="h-full w-full object-cover opacity-85"
         />
         <div
           className="absolute inset-0"
           style={{
-            background: 'linear-gradient(180deg, rgba(9, 9, 11, 0.6) 0%, rgba(9, 9, 11, 0.25) 45%, rgba(9, 9, 11, 0.92) 100%)',
+            background: 'linear-gradient(180deg, rgba(9, 9, 11, 0.58) 0%, rgba(9, 9, 11, 0.18) 45%, rgba(9, 9, 11, 0.94) 100%)',
           }}
         />
       </div>
 
-      <div className="relative z-10">
+      <div className="relative z-10 flex items-center justify-between">
         <BrandLogo inverted />
       </div>
 
-      <div className="relative z-10 max-w-lg">
-        <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-white xl:text-4xl">
+      <div className="relative z-10 max-w-lg rounded-2xl border border-white/10 bg-zinc-950/60 p-7 backdrop-blur-md">
+        <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-white xl:text-[34px]">
           {headline}
         </h2>
-        <p className="mt-3 text-base leading-relaxed text-zinc-200">
+        <p className="mt-3 text-[15px] leading-relaxed text-zinc-200">
           {description}
         </p>
-        <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-white/15 pt-5 text-xs font-medium text-zinc-300">
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-white/15 pt-4 text-xs font-medium text-zinc-300">
           <span>Student Registry</span>
           <span aria-hidden="true">·</span>
           <span>Enrollment Analytics</span>
