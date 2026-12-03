@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Eye, EyeOff, GraduationCap, LoaderCircle, LockKeyhole } from 'lucide-react'
+import { ArrowRight, Building2, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, UserRound } from 'lucide-react'
+import AuthShowcase from '../components/AuthShowcase.jsx'
+import BrandLogo from '../components/BrandLogo.jsx'
+import { Button } from '../components/ui.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { getApiErrorMessage } from '../lib/apiErrors.js'
-import { Button, TextField } from '../components/ui.jsx'
 
 export default function Register() {
   const navigate = useNavigate()
@@ -41,30 +43,127 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-page auth-register">
-      <div className="auth-aside">
-        <Link className="brand auth-brand" to="/"><span className="brand-mark"><GraduationCap size={21} /></span><span>edu<span className="brand-light">manage</span></span></Link>
-        <div className="auth-aside-content"><div className="auth-art"><span className="auth-art-sun" /><div className="auth-art-card"><span className="auth-art-mark"><GraduationCap size={22} /></span><div className="auth-art-lines"><i /><i /><i /></div><div className="auth-art-chart"><i /><i /><i /><i /><i /><i /><i /></div></div><span className="auth-art-dot auth-dot-one" /><span className="auth-art-dot auth-dot-two" /></div>
-          <div className="auth-quote"><span>“</span><h2>One thoughtful workspace. A whole lot of possibility.</h2><p>Bring your campus operations together and make room for what matters.</p></div>
-          <div className="auth-aside-footer"><span>© 2025 EduManage</span><span>Thoughtful tools for education.</span></div>
+    <div className="grid min-h-screen bg-white lg:grid-cols-12">
+      <AuthShowcase
+        headline="Build your institution’s student registry in minutes."
+        description="Set up your campus workspace, invite registrars or faculty, and track enrollment trends in real time."
+      />
+
+      <main className="flex flex-col justify-between bg-white px-6 py-8 sm:px-12 lg:col-span-7 lg:px-16 xl:col-span-6">
+        <div className="flex items-center justify-between gap-4">
+          <BrandLogo className="lg:invisible" />
+          <p className="text-sm text-zinc-600">
+            Already have an account?{' '}
+            <Link to="/login" className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700 hover:underline">
+              Sign in <ArrowRight size={14} />
+            </Link>
+          </p>
         </div>
-      </div>
-      <main className="auth-main">
-        <div className="auth-main-top"><span>Already have an account?</span><Link to="/login">Sign in <ArrowRight size={14} /></Link></div>
-        <div className="auth-form-wrap">
-          <span className="auth-mobile-mark"><GraduationCap size={18} /></span><div className="eyebrow">GET STARTED</div><h1>Create your account</h1><p className="auth-subtitle">Start managing your institution in one place.</p>
-          <form className="auth-form" onSubmit={submit}>
-            <TextField label="Full name" autoComplete="name" placeholder="Alex Morgan" minLength={2} maxLength={100} value={form.name} onChange={(event) => { setError(''); setForm({ ...form, name: event.target.value }) }} required />
-            <TextField label="Work email" type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" placeholder="name@school.edu" value={form.email} onChange={(event) => { setError(''); setForm({ ...form, email: event.target.value }) }} required />
-            <TextField label="Institution name" placeholder="Your school or university" minLength={2} maxLength={120} value={form.institution} onChange={(event) => { setError(''); setForm({ ...form, institution: event.target.value }) }} />
-            <label className="field"><span className="field-label">Password</span><span className="password-field"><LockKeyhole size={16} /><input type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 8 characters" value={form.password} onChange={(event) => { setError(''); setForm({ ...form, password: event.target.value }) }} required minLength={8} /><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></span></label>
-            {(error || authError) && <div className="form-error" role="alert">{error || authError}</div>}
-            <Button type="submit" className="auth-submit" disabled={submitting} aria-busy={submitting}>
-              {submitting ? <>Creating account… <LoaderCircle size={16} className="animate-spin" /></> : <>Create account <ArrowRight size={16} /></>}
+
+        <div className="mx-auto my-auto w-full max-w-[420px] py-10">
+          <p className="text-sm font-semibold text-blue-600">Get started</p>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-zinc-950">
+            Create your workspace
+          </h1>
+          <p className="mt-2 text-sm text-zinc-600">
+            Register an administrator account for your school or university.
+          </p>
+
+          <form className="mt-7 space-y-4" onSubmit={submit}>
+            <label className="field">
+              <span className="field-label">Full name</span>
+              <div className="relative flex items-center">
+                <UserRound size={16} className="pointer-events-none absolute left-3.5 text-zinc-400" />
+                <input
+                  className="text-input pl-10"
+                  autoComplete="name"
+                  placeholder="Alex Morgan"
+                  minLength={2}
+                  maxLength={100}
+                  value={form.name}
+                  onChange={(event) => { setError(''); setForm({ ...form, name: event.target.value }) }}
+                  required
+                />
+              </div>
+            </label>
+
+            <label className="field">
+              <span className="field-label">Work email</span>
+              <div className="relative flex items-center">
+                <Mail size={16} className="pointer-events-none absolute left-3.5 text-zinc-400" />
+                <input
+                  className="text-input pl-10"
+                  type="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  placeholder="name@institution.edu"
+                  value={form.email}
+                  onChange={(event) => { setError(''); setForm({ ...form, email: event.target.value }) }}
+                  required
+                />
+              </div>
+            </label>
+
+            <label className="field">
+              <span className="field-label">Institution name</span>
+              <div className="relative flex items-center">
+                <Building2 size={16} className="pointer-events-none absolute left-3.5 text-zinc-400" />
+                <input
+                  className="text-input pl-10"
+                  placeholder="Your school or university"
+                  minLength={2}
+                  maxLength={120}
+                  value={form.institution}
+                  onChange={(event) => { setError(''); setForm({ ...form, institution: event.target.value }) }}
+                />
+              </div>
+            </label>
+
+            <label className="field">
+              <span className="field-label">Password</span>
+              <div className="relative flex items-center">
+                <LockKeyhole size={16} className="pointer-events-none absolute left-3.5 text-zinc-400" />
+                <input
+                  className="text-input pl-10 pr-11"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder="At least 8 characters"
+                  value={form.password}
+                  onChange={(event) => { setError(''); setForm({ ...form, password: event.target.value }) }}
+                  required
+                  minLength={8}
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-2 grid h-8 w-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </label>
+
+            {(error || authError) && (
+              <div className="form-error" role="alert">
+                {error || authError}
+              </div>
+            )}
+
+            <Button type="submit" className="w-full" disabled={submitting} aria-busy={submitting}>
+              {submitting ? (
+                <>Creating account… <LoaderCircle size={16} className="animate-spin" /></>
+              ) : (
+                <>Create workspace <ArrowRight size={16} /></>
+              )}
             </Button>
           </form>
-          <p className="auth-terms register-terms">By creating an account, you agree to our <a href="#terms">Terms of Service</a> and <a href="#privacy">Privacy Policy</a>.</p>
         </div>
+
+        <p className="text-xs text-zinc-500">
+          EduManage Academic Registry · Secure role-based student administration
+        </p>
       </main>
     </div>
   )
