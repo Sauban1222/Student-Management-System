@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, BookOpen, CalendarDays, Plus, RefreshCw, Settings, UserPlus, Users } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, Clock, GraduationCap, MinusCircle, Plus, RefreshCw, Search, Settings, UserPlus, Users } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Avatar, Button, LinkButton, PageHeader, SectionHeading, StatCard, StatusBadge } from '../components/ui.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { getApiErrorMessage } from '../lib/apiErrors.js'
@@ -148,34 +148,41 @@ function EnrollmentTrendChart({ items, loading, error }) {
         <ChartEmptyState message="Registration trends will appear when records exist in this period." />
       ) : (
         <div className="overflow-x-auto pb-1">
-          <div
-            className="grid min-h-[168px] min-w-full gap-1.5"
-            style={{ gridTemplateColumns: `repeat(${items.length}, minmax(14px, 1fr))` }}
-            role="img"
-            aria-label={`Registrations over time across ${items.length} ${items.length === 1 ? 'period' : 'periods'}`}
-          >
-            {items.map((item, index) => (
-              <div
-                className="grid grid-rows-[18px_1fr_24px] items-end justify-items-center gap-1"
-                key={item.date}
-                title={`${item.label}: ${item.count} ${item.count === 1 ? 'registration' : 'registrations'}`}
-              >
-                <span className="font-mono-tabular text-[11px] font-medium text-zinc-600">
-                  {item.count || ''}
-                </span>
-                <div className="flex h-24 w-full items-end justify-center">
-                  <span
-                    className={`w-full max-w-[20px] rounded-t transition-opacity ${
-                      item.count ? 'bg-blue-600 hover:opacity-85' : 'bg-zinc-100'
-                    }`}
-                    style={{ height: `${item.count ? Math.max(8, (item.count / maxCount) * 100) : 4}%` }}
-                  />
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-x-0 top-[22px] bottom-[28px] flex flex-col justify-between" aria-hidden="true">
+              <span className="border-t border-dashed border-zinc-200/80" />
+              <span className="border-t border-dashed border-zinc-200/80" />
+              <span className="border-t border-zinc-200" />
+            </div>
+            <div
+              className="relative z-10 grid min-h-[168px] min-w-full gap-1.5"
+              style={{ gridTemplateColumns: `repeat(${items.length}, minmax(14px, 1fr))` }}
+              role="img"
+              aria-label={`Registrations over time across ${items.length} ${items.length === 1 ? 'period' : 'periods'}`}
+            >
+              {items.map((item, index) => (
+                <div
+                  className="grid grid-rows-[18px_1fr_24px] items-end justify-items-center gap-1"
+                  key={item.date}
+                  title={`${item.label}: ${item.count} ${item.count === 1 ? 'registration' : 'registrations'}`}
+                >
+                  <span className="font-mono-tabular text-[11px] font-semibold text-zinc-700">
+                    {item.count || ''}
+                  </span>
+                  <div className="flex h-24 w-full items-end justify-center">
+                    <span
+                      className={`w-full max-w-[22px] rounded-t-md transition-colors ${
+                        item.count ? 'bg-blue-600 hover:bg-blue-700' : 'bg-zinc-100'
+                      }`}
+                      style={{ height: `${item.count ? Math.max(10, (item.count / maxCount) * 100) : 4}%` }}
+                    />
+                  </div>
+                  <span className="whitespace-nowrap text-[11px] text-zinc-500">
+                    {index % labelStride === 0 || index === items.length - 1 ? item.label : ''}
+                  </span>
                 </div>
-                <span className="whitespace-nowrap text-[11px] text-zinc-500">
-                  {index % labelStride === 0 || index === items.length - 1 ? item.label : ''}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
           <ul className="sr-only">
             {items.map((item) => (
@@ -258,6 +265,8 @@ function RecentRegistrations({ items, loading, error }) {
 
 export default function Dashboard() {
   const { profile, dashboardStats, isAdmin, refreshDashboard } = useApp()
+  const navigate = useNavigate()
+  const [quickSearch, setQuickSearch] = useState('')
   const initialRange = dashboardStats?.dateRange?.range || '30d'
   const [rangeSelection, setRangeSelection] = useState(initialRange)
   const [startDate, setStartDate] = useState(dashboardStats?.dateRange?.startDate || '')
@@ -334,14 +343,14 @@ export default function Dashboard() {
         actions={<LinkButton to="/students/new"><Plus size={16} /> Add new student</LinkButton>}
       />
 
-      <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Dashboard analytics date range">
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-1">
+      <section className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between" aria-label="Dashboard analytics date range">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200 bg-zinc-50 p-1">
           {rangeOptions.map((option) => (
             <button
               key={option.value}
               type="button"
               onClick={() => selectRange(option.value)}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 rangeSelection === option.value
                   ? 'bg-zinc-950 text-white'
                   : 'text-zinc-600 hover:text-zinc-950'
@@ -352,22 +361,46 @@ export default function Dashboard() {
           ))}
         </div>
 
-        {rangeSelection === 'custom' && (
-          <form className="flex flex-wrap items-end gap-3" onSubmit={applyCustomRange}>
-            <label className="field">
-              <span className="text-xs font-medium text-zinc-500">From</span>
-              <input className="text-input h-9" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-            </label>
-            <label className="field">
-              <span className="text-xs font-medium text-zinc-500">To</span>
-              <input className="text-input h-9" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
-            </label>
-            <Button type="submit" variant="secondary" size="sm">
-              <CalendarDays size={14} /> Apply dates
-            </Button>
-          </form>
-        )}
+        <form
+          className="group relative flex w-full items-center lg:max-w-xs"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const term = quickSearch.trim()
+            navigate(term ? `/students?search=${encodeURIComponent(term)}` : '/students')
+          }}
+        >
+          <Search size={15} className="pointer-events-none absolute left-3.5 text-zinc-400 transition-colors group-focus-within:text-blue-600" />
+          <input
+            className="text-input h-10 rounded-xl pl-10 pr-20 text-sm"
+            value={quickSearch}
+            onChange={(event) => setQuickSearch(event.target.value)}
+            placeholder="Find student by name or ID…"
+            aria-label="Quick search students"
+          />
+          <button
+            type="submit"
+            className="absolute right-1.5 rounded-lg bg-zinc-950 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-blue-600"
+          >
+            Search
+          </button>
+        </form>
       </section>
+
+      {rangeSelection === 'custom' && (
+        <form className="panel mb-6 flex flex-wrap items-end gap-3 p-4" onSubmit={applyCustomRange}>
+          <label className="field">
+            <span className="text-xs font-medium text-zinc-500">From</span>
+            <input className="text-input h-9" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+          </label>
+          <label className="field">
+            <span className="text-xs font-medium text-zinc-500">To</span>
+            <input className="text-input h-9" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+          </label>
+          <Button type="submit" variant="secondary" size="sm">
+            <CalendarDays size={14} /> Apply dates
+          </Button>
+        </form>
+      )}
 
       {filterError && <p className="form-error mb-5" role="alert">{filterError}</p>}
 
@@ -381,11 +414,11 @@ export default function Dashboard() {
       )}
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <StatCard label="Total students" value={stats ? numberFormatter.format(stats.totalStudents) : <span className="skeleton h-8 w-16" />} note="All student records" />
-        <StatCard label="Active students" value={stats ? numberFormatter.format(stats.activeStudents) : <span className="skeleton h-8 w-16" />} note="Currently enrolled" />
-        <StatCard label="New registrations" value={!stats || periodLoading ? <span className="skeleton h-8 w-16" /> : numberFormatter.format(stats.newRegistrations)} note={periodDescription} />
-        <StatCard label="Inactive students" value={stats ? numberFormatter.format(stats.inactiveStudents) : <span className="skeleton h-8 w-16" />} note="On leave or alumni" />
-        <StatCard label="Pending review" value={stats ? numberFormatter.format(stats.pendingStudents) : <span className="skeleton h-8 w-16" />} note="Awaiting verification" />
+        <StatCard icon={GraduationCap} label="Total students" value={stats ? numberFormatter.format(stats.totalStudents) : <span className="skeleton h-8 w-16" />} note="All student records" />
+        <StatCard icon={CheckCircle2} label="Active students" value={stats ? numberFormatter.format(stats.activeStudents) : <span className="skeleton h-8 w-16" />} note="Currently enrolled" />
+        <StatCard icon={UserPlus} label="New registrations" value={!stats || periodLoading ? <span className="skeleton h-8 w-16" /> : numberFormatter.format(stats.newRegistrations)} note={periodDescription} />
+        <StatCard icon={MinusCircle} label="Inactive students" value={stats ? numberFormatter.format(stats.inactiveStudents) : <span className="skeleton h-8 w-16" />} note="On leave or alumni" />
+        <StatCard icon={Clock} label="Pending review" value={stats ? numberFormatter.format(stats.pendingStudents) : <span className="skeleton h-8 w-16" />} note="Awaiting verification" />
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-3">

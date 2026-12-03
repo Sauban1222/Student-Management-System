@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ChevronDown, GraduationCap, LayoutDashboard,
+  ChevronDown, ChevronRight, GraduationCap, LayoutDashboard,
   LogOut, Menu, Plus, Search, Settings, Users, X,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext.jsx'
@@ -116,16 +116,16 @@ function Breadcrumbs() {
   const label = last === 'new' ? 'Add student' : last === 'edit' ? 'Edit student' : last
 
   return (
-    <nav className="hidden items-center gap-2 text-sm text-zinc-500 md:flex" aria-label="Breadcrumb">
-      <Link to="/" className="hover:text-zinc-950">Home</Link>
-      <span>/</span>
+    <nav className="hidden items-center gap-1.5 text-sm text-zinc-500 md:flex" aria-label="Breadcrumb">
+      <Link to="/" className="transition-colors hover:text-zinc-950">Home</Link>
+      <ChevronRight size={14} className="text-zinc-400" aria-hidden="true" />
       {parts.length > 1 && (
         <>
-          <Link to="/students" className="hover:text-zinc-950">Students</Link>
-          <span>/</span>
+          <Link to="/students" className="transition-colors hover:text-zinc-950">Students</Link>
+          <ChevronRight size={14} className="text-zinc-400" aria-hidden="true" />
         </>
       )}
-      <span className="font-medium text-zinc-950">
+      <span className="font-semibold text-zinc-950">
         {label ? label.replace(/-/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) : 'Dashboard'}
       </span>
     </nav>
@@ -174,21 +174,21 @@ function Topbar({ onMenu, onSignOut, signingOut }) {
         <Breadcrumbs />
       </div>
 
-      <div className="flex flex-1 items-center justify-end gap-4">
-        <label className="relative flex h-10 w-full max-w-xs items-center rounded-lg border border-zinc-200 bg-zinc-50 px-3 text-zinc-500 transition-colors focus-within:border-blue-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-600/15">
-          <Search size={16} className="shrink-0 text-zinc-400" />
+      <div className="flex flex-1 items-center justify-end gap-3.5">
+        <label className="relative flex h-10 w-full max-w-xs items-center rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-zinc-500 transition-all focus-within:border-blue-600 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-600/10">
+          <Search size={15} className="shrink-0 text-zinc-400" />
           <input
             ref={searchRef}
             aria-label="Search students"
             placeholder="Search students…"
-            className="w-full min-w-0 bg-transparent px-2.5 text-sm text-zinc-950 outline-none placeholder:text-zinc-400"
+            className="w-full min-w-0 bg-transparent px-2.5 text-sm font-medium text-zinc-950 outline-none placeholder:font-normal placeholder:text-zinc-400"
             onKeyDown={(event) => {
               if (event.key === 'Enter' && event.currentTarget.value.trim()) {
                 navigate(`/students?search=${encodeURIComponent(event.currentTarget.value.trim())}`)
               }
             }}
           />
-          <kbd className="hidden shrink-0 rounded border border-zinc-200 bg-white px-1.5 py-0.5 font-mono-tabular text-[11px] text-zinc-500 sm:inline-block">
+          <kbd className="hidden shrink-0 rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 font-mono-tabular text-[11px] text-zinc-500 sm:inline-block">
             ⌘K
           </kbd>
         </label>

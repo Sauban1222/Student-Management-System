@@ -2,8 +2,10 @@ import dotenv from 'dotenv'
 import path from 'node:path'
 import { z } from 'zod'
 
-dotenv.config({ path: path.resolve(import.meta.dirname, '../../../.env'), override: true })
-dotenv.config({ path: path.resolve(import.meta.dirname, '../../.env'), override: true })
+if (process.env.NODE_ENV !== 'test') {
+  dotenv.config({ path: path.resolve(import.meta.dirname, '../../../.env'), override: true })
+  dotenv.config({ path: path.resolve(import.meta.dirname, '../../.env'), override: true })
+}
 
 const emptyToUndefined = (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value)
 

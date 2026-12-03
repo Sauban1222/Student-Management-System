@@ -56,11 +56,18 @@ export function StatusBadge({ status }) {
   )
 }
 
-export function StatCard({ label, value, change, note }) {
+export function StatCard({ label, value, change, note, icon: Icon }) {
   return (
-    <section className="panel p-5">
-      <div className="text-xs font-medium text-zinc-500">{label}</div>
-      <div className="mt-2 font-mono-tabular text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl">
+    <section className="panel p-5 transition-colors hover:border-zinc-300">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-xs font-semibold text-zinc-500">{label}</div>
+        {Icon && (
+          <span className="grid h-7 w-7 place-items-center rounded-lg bg-zinc-50 text-zinc-500">
+            <Icon size={15} />
+          </span>
+        )}
+      </div>
+      <div className="mt-2.5 font-mono-tabular text-2xl font-bold tracking-tight text-zinc-950 sm:text-[28px]">
         {value}
       </div>
       {(change || note) && (

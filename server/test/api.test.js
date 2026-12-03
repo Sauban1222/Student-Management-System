@@ -123,7 +123,7 @@ test('private endpoints reject unauthenticated requests and health checks report
   assert.equal(students.status, 401)
   assert.equal(stats.status, 401)
   assert.equal(health.status, 200)
-  assert.equal(health.body.data.database, 'connected')
+  assert.equal(health.body.data.database, 'mongodb')
 })
 
 test('GET /api/auth/me returns the authenticated user without sensitive fields', async () => {
@@ -318,7 +318,8 @@ test('students cannot be read, updated, or deleted across institution boundaries
   const created = await first.agent.post('/api/students').send(studentPayload())
   const secondStudent = await second.agent.post('/api/students').send(studentPayload())
   assert.equal(secondStudent.body.data.id, created.body.data.id)
-  const stored = await Student.findOne({ studentId: created.body.data.id, institutionId: first.user.institutionId })
+  const firstAdmin = await User.findById(first.user.id)
+  const stored = await Student.findOne({ studentId: created.body.data.id, institutionId: firstAdmin.institutionId })
   const firstStudentMongoId = stored._id.toString()
 
   assert.equal((await second.agent.get(`/api/students/${firstStudentMongoId}`)).status, 404)

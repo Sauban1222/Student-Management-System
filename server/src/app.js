@@ -47,9 +47,20 @@ app.use('/api/users', userRoutes)
 app.use('/api', notFoundHandler)
 
 if (fs.existsSync(clientDistDir)) {
-  app.use(express.static(clientDistDir))
+  app.use('/assets', express.static(path.join(clientDistDir, 'assets'), {
+    immutable: true,
+    maxAge: '1y',
+  }), notFoundHandler)
+  app.use(express.static(clientDistDir, {
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('index.html')) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+      }
+    },
+  }))
   app.use((req, res, next) => {
-    if (req.method === 'GET' && !req.path.startsWith('/api')) {
+    if (req.method === 'GET' && !req.path.startsWith('/api') && !path.extname(req.path)) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
       return res.sendFile(path.join(clientDistDir, 'index.html'))
     }
     return next()

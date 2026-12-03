@@ -88,6 +88,8 @@ export default function Students() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleteError, setDeleteError] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const hasAdvancedFilters = Boolean(department || course || year || enrollmentFrom || enrollmentTo)
+  const [filtersOpen, setFiltersOpen] = useState(hasAdvancedFilters)
 
   const updateParams = useCallback((updates, { resetPage = true } = {}) => {
     const next = new URLSearchParams(searchParams)
@@ -285,9 +287,18 @@ export default function Students() {
             >
               <ArrowDownUp size={15} /> {sortOrder === 'asc' ? 'Ascending' : 'Descending'}
             </Button>
+            <Button
+              type="button"
+              variant={filtersOpen ? 'primary' : 'secondary'}
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+            >
+              <Filter size={15} /> Filters{hasAdvancedFilters ? ' •' : ''}
+            </Button>
           </div>
         </div>
 
+        {filtersOpen && (
         <form className="border-b border-zinc-200 bg-white px-6 py-4" onSubmit={applyFilters}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <TextField
@@ -334,6 +345,7 @@ export default function Students() {
             <Button type="submit" size="sm"><Filter size={14} /> Apply filters</Button>
           </div>
         </form>
+        )}
 
         {loadError && <div className="form-error m-6" role="alert">{loadError}</div>}
 
