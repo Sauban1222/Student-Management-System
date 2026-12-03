@@ -79,21 +79,40 @@ export function AppProvider({ children }) {
     return user
   }, [clearSession, loadWorkspace, notify])
 
+  const clearAuthError = useCallback(() => {
+    setAuthError('')
+  }, [])
+
   const refreshSession = useCallback(async () => {
     setAuthLoading(true)
     setAuthError('')
+    const maxAttempts = 4
     try {
-      const { data: { data: { user } } } = await api.get('/auth/me')
-      return await establishSession(user)
-    } catch (error) {
-      if (error.response?.status === 401) {
-        clearSession(error.config?.url?.endsWith('/auth/me') ? '' : sessionExpiredMessage)
-        return null
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        try {
+          const response = await api.get('/auth/me')
+          const user = response.data?.data?.user
+          if (!user) {
+            throw new Error('Invalid session payload')
+          }
+          return await establishSession(user)
+        } catch (error) {
+          if (error.response?.status === 401) {
+            clearSession(error.config?.url?.endsWith('/auth/me') ? '' : sessionExpiredMessage)
+            return null
+          }
+          const isTransient = !error.response || error.response.status >= 502 || error.code === 'ECONNABORTED' || error.message === 'Invalid session payload'
+          if (isTransient && attempt < maxAttempts) {
+            await new Promise((resolve) => window.setTimeout(resolve, attempt * 1000))
+            continue
+          }
+          clearSession(getApiErrorMessage(
+            error,
+            'Unable to reach the EduManage API. Check that the backend and MongoDB are running.',
+          ))
+          return null
+        }
       }
-      clearSession(getApiErrorMessage(
-        error,
-        'Unable to reach the EduManage API. Check that the backend and MongoDB are running.',
-      ))
       return null
     } finally {
       setAuthLoading(false)
@@ -192,6 +211,7 @@ export function AppProvider({ children }) {
     authUser,
     authLoading,
     authError,
+    clearAuthError,
     dashboardStats,
     login,
     register,
@@ -206,7 +226,7 @@ export function AppProvider({ children }) {
     toast,
     notify,
   }), [
-    students, users, profile, updateProfile, authUser, authLoading, authError, dashboardStats,
+    students, users, profile, updateProfile, authUser, authLoading, authError, clearAuthError, dashboardStats,
     login, register, acceptInvitation, refreshSession, refreshStudents, refreshUsers,
     refreshDashboard, logout, toast, notify,
   ])

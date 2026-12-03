@@ -10,7 +10,7 @@ import { getApiErrorMessage } from '../lib/apiErrors.js'
 export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { authError, login } = useApp()
+  const { authError, clearAuthError, login, refreshSession } = useApp()
   const [showPassword, setShowPassword] = useState(false)
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
@@ -77,7 +77,7 @@ export default function Login() {
                   autoCorrect="off"
                   placeholder="you@institution.edu"
                   value={form.email}
-                  onChange={(event) => { setError(''); setForm({ ...form, email: event.target.value }) }}
+                  onChange={(event) => { setError(''); clearAuthError(); setForm({ ...form, email: event.target.value }) }}
                   required
                 />
               </div>
@@ -94,7 +94,7 @@ export default function Login() {
                   autoComplete="current-password"
                   placeholder="Enter your password"
                   value={form.password}
-                  onChange={(event) => { setError(''); setForm({ ...form, password: event.target.value }) }}
+                  onChange={(event) => { setError(''); clearAuthError(); setForm({ ...form, password: event.target.value }) }}
                   required
                 />
                 <button
@@ -109,8 +109,17 @@ export default function Login() {
             </label>
 
             {(error || authError) && (
-              <div className="form-error" role="alert">
-                {error || authError}
+              <div className="form-error flex items-center justify-between gap-3" role="alert">
+                <span>{error || authError}</span>
+                {!error && authError && (
+                  <button
+                    type="button"
+                    onClick={() => void refreshSession()}
+                    className="shrink-0 font-semibold text-blue-600 hover:underline"
+                  >
+                    Retry
+                  </button>
+                )}
               </div>
             )}
 

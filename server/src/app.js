@@ -4,7 +4,7 @@ import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import express from 'express'
 import helmet from 'helmet'
-import { isDatabaseConnected } from './config/database.js'
+import { isDatabaseConnected, waitForInitialDatabase } from './config/database.js'
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
 import authRoutes from './routes/auth.routes.js'
 import dashboardRoutes from './routes/dashboard.routes.js'
@@ -40,6 +40,12 @@ app.get('/api/health', (_req, res) => {
   })
 })
 
+app.use('/api', async (req, _res, next) => {
+  if (req.path !== '/health') {
+    await waitForInitialDatabase()
+  }
+  return next()
+})
 app.use('/api/auth', authRoutes)
 app.use('/api/students', studentRoutes)
 app.use('/api/dashboard', dashboardRoutes)
@@ -69,13 +75,13 @@ if (fs.existsSync(clientDistDir)) {
   app.use(notFoundHandler)
 }
 
-app.use((err, req, res, next) => {
+app.use((err, _req, res, next) => {
   if (err.name === 'MongooseError' || err.name === 'MongoNetworkError' || err.message?.includes('buffering timed out')) {
-    console.warn('[AI Studio] Database offline — returning mock empty response')
-    if (req.method === 'GET') {
-      return res.json(req.path.endsWith('s') || req.path.endsWith('s/') ? [] : {})
-    }
-    return res.status(503).json({ error: 'Service temporarily unavailable (database offline)' })
+    console.warn('[EduManage] Transient database error:', err.message)
+    return res.status(503).json({
+      success: false,
+      message: 'Database connection is recovering. Please try again in a moment.',
+    })
   }
   return next(err)
 })

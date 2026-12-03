@@ -42,7 +42,7 @@ process.once('SIGTERM', () => void shutdown('SIGTERM'))
 mongoose.connection.on('disconnected', () => console.warn('MongoDB connection lost.'))
 mongoose.connection.on('error', (error) => logDatabaseError('MongoDB connection error', error))
 
-await connectToDatabase(env.mongoUri)
+void connectToDatabase(env.mongoUri)
 server = app.listen(env.port, '0.0.0.0', () => {
   console.info(`EduManage listening on http://0.0.0.0:${env.port}`)
 })

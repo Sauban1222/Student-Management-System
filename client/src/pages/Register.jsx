@@ -10,7 +10,7 @@ import { getApiErrorMessage } from '../lib/apiErrors.js'
 export default function Register() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { authError, notify, register } = useApp()
+  const { authError, clearAuthError, notify, refreshSession, register } = useApp()
   const [showPassword, setShowPassword] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', institution: '', password: '' })
   const [error, setError] = useState('')
@@ -84,7 +84,7 @@ export default function Register() {
                   minLength={2}
                   maxLength={100}
                   value={form.name}
-                  onChange={(event) => { setError(''); setForm({ ...form, name: event.target.value }) }}
+                  onChange={(event) => { setError(''); clearAuthError(); setForm({ ...form, name: event.target.value }) }}
                   required
                 />
               </div>
@@ -103,7 +103,7 @@ export default function Register() {
                   autoCorrect="off"
                   placeholder="you@institution.edu"
                   value={form.email}
-                  onChange={(event) => { setError(''); setForm({ ...form, email: event.target.value }) }}
+                  onChange={(event) => { setError(''); clearAuthError(); setForm({ ...form, email: event.target.value }) }}
                   required
                 />
               </div>
@@ -120,7 +120,7 @@ export default function Register() {
                   minLength={2}
                   maxLength={120}
                   value={form.institution}
-                  onChange={(event) => { setError(''); setForm({ ...form, institution: event.target.value }) }}
+                  onChange={(event) => { setError(''); clearAuthError(); setForm({ ...form, institution: event.target.value }) }}
                   required
                 />
               </div>
@@ -140,7 +140,7 @@ export default function Register() {
                   autoComplete="new-password"
                   placeholder="Create a secure password"
                   value={form.password}
-                  onChange={(event) => { setError(''); setForm({ ...form, password: event.target.value }) }}
+                  onChange={(event) => { setError(''); clearAuthError(); setForm({ ...form, password: event.target.value }) }}
                   required
                   minLength={8}
                 />
@@ -156,8 +156,17 @@ export default function Register() {
             </label>
 
             {(error || authError) && (
-              <div className="form-error" role="alert">
-                {error || authError}
+              <div className="form-error flex items-center justify-between gap-3" role="alert">
+                <span>{error || authError}</span>
+                {!error && authError && (
+                  <button
+                    type="button"
+                    onClick={() => void refreshSession()}
+                    className="shrink-0 font-semibold text-blue-600 hover:underline"
+                  >
+                    Retry
+                  </button>
+                )}
               </div>
             )}
 
