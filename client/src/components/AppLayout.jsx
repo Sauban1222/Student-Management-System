@@ -18,7 +18,7 @@ const navigation = [
 
 function Sidebar({ mobileOpen, onClose }) {
   const location = useLocation()
-  const { students, dashboardStats, profile, isAdmin } = useApp()
+  const { students, dashboardStats, profile, isAdmin, notify } = useApp()
   return (
     <>
       {mobileOpen && <button className="mobile-backdrop" onClick={onClose} aria-label="Close navigation" />}
@@ -64,7 +64,7 @@ function Sidebar({ mobileOpen, onClose }) {
             <span className="help-icon"><ShieldCheck size={17} /></span>
             <strong>Need a hand?</strong>
             <p>Our team is here to help you get the most out of EduManage.</p>
-            <button onClick={() => window.alert('Support is available at support@edumanage.example')}>Visit help center <span>↗</span></button>
+            <button type="button" onClick={() => notify('Support is available at support@edumanage.example')}>Visit help center <span>↗</span></button>
           </div>
           <div className="sidebar-foot"><span className="online-dot" />All systems operational <span>v1.0</span></div>
         </div>

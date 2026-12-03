@@ -11,20 +11,21 @@ export function createAuthToken(user) {
   )
 }
 
-export function setAuthCookie(res, token) {
-  res.cookie(authCookieName, token, {
+function cookieOptions(res) {
+  const req = res.req
+  const isHttps = Boolean(req?.secure || req?.get('x-forwarded-proto') === 'https')
+  return {
     httpOnly: true,
-    secure: env.isProduction,
-    sameSite: 'strict',
+    secure: isHttps || env.isProduction,
+    sameSite: isHttps ? 'none' : 'lax',
     path: '/api',
-  })
+  }
+}
+
+export function setAuthCookie(res, token) {
+  res.cookie(authCookieName, token, cookieOptions(res))
 }
 
 export function clearAuthCookie(res) {
-  res.clearCookie(authCookieName, {
-    httpOnly: true,
-    secure: env.isProduction,
-    sameSite: 'strict',
-    path: '/api',
-  })
+  res.clearCookie(authCookieName, cookieOptions(res))
 }

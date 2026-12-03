@@ -1,5 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { isDatabaseConnected } from '../config/database.js'
 import User from '../models/User.js'
+import { memoryStore } from '../store/memoryStore.js'
 import HttpError from '../utils/HttpError.js'
 import { presentUser, sendSuccess } from '../utils/responses.js'
 import { invitationUrl } from './auth.controller.js'
@@ -9,6 +11,11 @@ function isSelf(targetId, currentUser) {
 }
 
 export async function list(req, res) {
+  if (!isDatabaseConnected()) {
+    const result = await memoryStore.listUsers(req.user.institutionId, req.validated.query)
+    return sendSuccess(res, result)
+  }
+
   const { page, limit, search, role, isActive } = req.validated.query
   const filter = { institutionId: req.user.institutionId }
   if (role === 'Admin') filter.role = 'Admin'
@@ -31,21 +38,32 @@ export async function list(req, res) {
 }
 
 export async function get(req, res) {
+  if (!isDatabaseConnected()) {
+    const user = await memoryStore.getUser(req.user.institutionId, req.validated.params.id)
+    return sendSuccess(res, { data: user })
+  }
+
   const user = await User.findOne({ _id: req.validated.params.id, institutionId: req.user.institutionId })
   if (!user) throw new HttpError(404, 'User not found.')
   return sendSuccess(res, { data: presentUser(user) })
 }
 
 export async function update(req, res) {
+  const updates = Object.fromEntries(
+    Object.entries(req.validated.body).filter(([, value]) => value !== undefined),
+  )
+
+  if (!isDatabaseConnected()) {
+    const user = await memoryStore.updateUser(req.user.institutionId, req.validated.params.id, updates)
+    return sendSuccess(res, { message: 'User updated successfully.', data: user })
+  }
+
   const target = await User.findOne({
     _id: req.validated.params.id,
     institutionId: req.user.institutionId,
   }).select('+tokenVersion')
   if (!target) throw new HttpError(404, 'User not found.')
 
-  const updates = Object.fromEntries(
-    Object.entries(req.validated.body).filter(([, value]) => value !== undefined),
-  )
   if (target.isActive && updates.isActive === false) {
     target.tokenVersion = (target.tokenVersion ?? 0) + 1
   }
@@ -55,6 +73,11 @@ export async function update(req, res) {
 }
 
 export async function remove(req, res) {
+  if (!isDatabaseConnected()) {
+    const removed = await memoryStore.removeUser(req.user.institutionId, req.validated.params.id, req.user._id)
+    return sendSuccess(res, { message: 'User removed successfully.', data: removed })
+  }
+
   const target = await User.findOne({
     _id: req.validated.params.id,
     institutionId: req.user.institutionId,
@@ -72,25 +95,41 @@ export async function remove(req, res) {
 export async function invite(req, res) {
   const { fullName, email, role: jobTitle } = req.validated.body
   const token = randomBytes(32).toString('base64url')
-  const user = await User.create({
-    fullName,
-    email,
-    password: randomBytes(32).toString('base64url'),
-    role: 'User',
-    jobTitle,
-    institutionName: req.user.institutionName,
-    institutionId: req.user.institutionId,
-    isActive: false,
-    invitationTokenHash: createHash('sha256').update(token).digest('hex'),
-    invitationExpiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
-  })
+  const invitationTokenHash = createHash('sha256').update(token).digest('hex')
+  const invitationExpiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000)
+
+  const user = isDatabaseConnected()
+    ? await User.create({
+        fullName,
+        email,
+        password: randomBytes(32).toString('base64url'),
+        role: 'User',
+        jobTitle,
+        institutionName: req.user.institutionName,
+        institutionId: req.user.institutionId,
+        isActive: false,
+        invitationTokenHash,
+        invitationExpiresAt,
+      })
+    : await memoryStore.createUser({
+        fullName,
+        email,
+        password: randomBytes(32).toString('base64url'),
+        role: 'User',
+        jobTitle,
+        institutionName: req.user.institutionName,
+        institutionId: req.user.institutionId,
+        isActive: false,
+        invitationTokenHash,
+        invitationExpiresAt,
+      })
 
   return sendSuccess(res, {
     statusCode: 201,
     message: 'Invitation link created. Share it securely with the team member; no email was sent.',
     data: {
       user: presentUser(user),
-      invitationUrl: invitationUrl(token),
+      invitationUrl: invitationUrl(token, req),
       expiresAt: user.invitationExpiresAt,
     },
   })
@@ -104,6 +143,12 @@ export async function updateProfile(req, res) {
   const updates = Object.fromEntries(
     Object.entries(req.validated.body).filter(([, value]) => value !== undefined),
   )
+
+  if (!isDatabaseConnected()) {
+    const user = await memoryStore.updateProfile(req.user._id, updates)
+    return sendSuccess(res, { message: 'Profile updated successfully.', data: { user } })
+  }
+
   Object.assign(req.user, updates)
   await req.user.save()
 
@@ -116,4 +161,3 @@ export async function updateProfile(req, res) {
 
   return sendSuccess(res, { message: 'Profile updated successfully.', data: { user: presentUser(req.user) } })
 }
-

@@ -1,6 +1,8 @@
 import jwt from 'jsonwebtoken'
+import { isDatabaseConnected } from '../config/database.js'
 import { env } from '../config/env.js'
 import User from '../models/User.js'
+import { memoryStore } from '../store/memoryStore.js'
 import HttpError from '../utils/HttpError.js'
 
 export async function requireAuth(req, res, next) {
@@ -17,7 +19,10 @@ export async function requireAuth(req, res, next) {
       throw new HttpError(401, 'Session is invalid. Please sign in again.')
     }
 
-    const user = await User.findById(payload.sub).select('+tokenVersion')
+    const user = isDatabaseConnected()
+      ? await User.findById(payload.sub).select('+tokenVersion')
+      : await memoryStore.findUserById(payload.sub)
+
     if (!user || !user.isActive || user.tokenVersion !== payload.tokenVersion) {
       throw new HttpError(401, 'Session is no longer valid. Please sign in again.')
     }

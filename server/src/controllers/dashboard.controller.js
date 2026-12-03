@@ -1,4 +1,6 @@
+import { isDatabaseConnected } from '../config/database.js'
 import Student from '../models/Student.js'
+import { memoryStore } from '../store/memoryStore.js'
 import { presentStudent, sendSuccess } from '../utils/responses.js'
 
 const dayMilliseconds = 24 * 60 * 60 * 1000
@@ -89,8 +91,80 @@ function percentage(count, total) {
   return total ? Math.round((count / total) * 1000) / 10 : 0
 }
 
+function computeMemoryStats(institutionId, dateRange) {
+  const all = memoryStore.getAllInstitutionStudents(institutionId)
+  const totals = {
+    totalStudents: all.length,
+    activeStudents: all.filter((s) => s.status === 'Active').length,
+    inactiveStudents: all.filter((s) => s.status === 'Inactive').length,
+    pendingStudents: all.filter((s) => s.status === 'Pending').length,
+  }
+
+  const inRange = all
+    .filter((s) => {
+      const t = new Date(s.createdAt).getTime()
+      return t >= dateRange.start.getTime() && t < dateRange.endExclusive.getTime()
+    })
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+
+  const periodTotal = inRange.length
+  const deptMap = new Map()
+  const trendMap = new Map()
+
+  for (const s of inRange) {
+    const dept = (s.department || '').trim() || 'Unspecified'
+    deptMap.set(dept, (deptMap.get(dept) || 0) + 1)
+    const bucketKey = dateOnly(normalizeBucketStart(new Date(s.createdAt), dateRange.bucketUnit))
+    trendMap.set(bucketKey, (trendMap.get(bucketKey) || 0) + 1)
+  }
+
+  const departmentTotals = Array.from(deptMap.entries())
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([department, count]) => ({
+      department,
+      count,
+      percentage: percentage(count, periodTotal),
+    }))
+
+  const trendRecords = Array.from(trendMap.entries()).map(([date, count]) => ({ date, count }))
+
+  const statusCounts = {
+    Active: totals.activeStudents,
+    Inactive: totals.inactiveStudents,
+    Pending: totals.pendingStudents,
+  }
+
+  return {
+    ...totals,
+    newRegistrations: periodTotal,
+    statusTotals: statuses.map((status) => ({
+      status,
+      count: statusCounts[status],
+      percentage: percentage(statusCounts[status], totals.totalStudents),
+    })),
+    departmentTotals,
+    enrollmentTrends: fillTrendBuckets({
+      ...dateRange,
+      records: trendRecords,
+      hasRecords: periodTotal > 0,
+    }),
+    recentRegistrations: inRange.slice(0, 5).map(presentStudent),
+    dateRange: {
+      range: dateRange.range,
+      startDate: dateRange.startDate,
+      endDate: dateRange.endDate,
+      granularity: dateRange.bucketUnit,
+    },
+  }
+}
+
 export async function getStats(req, res) {
   const dateRange = resolveDateRange(req.validated.query)
+
+  if (!isDatabaseConnected()) {
+    return sendSuccess(res, { data: computeMemoryStats(req.user.institutionId, dateRange) })
+  }
+
   const dateTrunc = {
     date: '$createdAt',
     unit: dateRange.bucketUnit,
@@ -169,7 +243,7 @@ export async function getStats(req, res) {
     inactiveStudents: 0,
     pendingStudents: 0,
   }
-  const periodTotal = stats?.periodTotals[0]?.total || 0
+  const periodTotal = stats?.[0]?.periodTotals?.[0]?.total || 0
   const statusCounts = {
     Active: totals.activeStudents,
     Inactive: totals.inactiveStudents,
@@ -185,17 +259,17 @@ export async function getStats(req, res) {
         count: statusCounts[status],
         percentage: percentage(statusCounts[status], totals.totalStudents),
       })),
-      departmentTotals: (stats?.departmentTotals || []).map((item) => ({
+      departmentTotals: (stats?.[0]?.departmentTotals || []).map((item) => ({
         department: item._id,
         count: item.count,
         percentage: percentage(item.count, periodTotal),
       })),
       enrollmentTrends: fillTrendBuckets({
         ...dateRange,
-        records: stats?.enrollmentTrends || [],
+        records: stats?.[0]?.enrollmentTrends || [],
         hasRecords: periodTotal > 0,
       }),
-      recentRegistrations: (stats?.recentRegistrations || []).map(presentStudent),
+      recentRegistrations: (stats?.[0]?.recentRegistrations || []).map(presentStudent),
       dateRange: {
         range: dateRange.range,
         startDate: dateRange.startDate,

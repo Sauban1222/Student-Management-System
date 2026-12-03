@@ -7,9 +7,11 @@ let server
 let shuttingDown = false
 
 function logDatabaseError(prefix, error) {
-  const safeMessage = error.message
-    .replaceAll(env.mongoUri, '[MongoDB URI redacted]')
-    .replace(/(mongodb(?:\+srv)?:\/\/)[^@\s/]+@/gi, '$1[credentials redacted]@')
+  const safeMessage = env.mongoUri
+    ? error.message
+        .replaceAll(env.mongoUri, '[MongoDB URI redacted]')
+        .replace(/(mongodb(?:\+srv)?:\/\/)[^@\s/]+@/gi, '$1[credentials redacted]@')
+    : error.message
   console.error(`${prefix}: ${safeMessage}`)
 }
 
@@ -40,13 +42,7 @@ process.once('SIGTERM', () => void shutdown('SIGTERM'))
 mongoose.connection.on('disconnected', () => console.warn('MongoDB connection lost.'))
 mongoose.connection.on('error', (error) => logDatabaseError('MongoDB connection error', error))
 
-try {
-  await connectToDatabase(env.mongoUri)
-  server = app.listen(env.port, () => {
-    console.info(`EduManage API listening on http://localhost:${env.port}`)
-  })
-} catch (error) {
-  logDatabaseError('Unable to start EduManage API', error)
-  await mongoose.disconnect()
-  process.exitCode = 1
-}
+await connectToDatabase(env.mongoUri)
+server = app.listen(env.port, '0.0.0.0', () => {
+  console.info(`EduManage listening on http://0.0.0.0:${env.port}`)
+})

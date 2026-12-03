@@ -10,6 +10,7 @@ export default function Users() {
   const [query, setQuery] = useState('')
   const [role, setRole] = useState('All roles')
   const [inviteOpen, setInviteOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState(null)
   const [form, setForm] = useState({ name: '', email: '', role: 'Faculty' })
   const filtered = useMemo(() => users.filter((user) => {
     const matchesText = `${user.name} ${user.email}`.toLowerCase().includes(query.toLowerCase())
@@ -33,16 +34,18 @@ export default function Users() {
     }
   }
 
-  async function remove(user) {
-    if (window.confirm(`Remove ${user.name} from your team?`)) {
-      try {
-        await api.delete(`/users/${user.id}`)
-        await refreshUsers()
-        setUsers((current) => current.filter((item) => item.id !== user.id))
-        notify(`${user.name} was removed from your team.`)
-      } catch (requestError) {
-        notify(getApiErrorMessage(requestError), 'error')
-      }
+  async function confirmRemove() {
+    if (!deleteTarget) return
+    const target = deleteTarget
+    try {
+      await api.delete(`/users/${target.id}`)
+      await refreshUsers()
+      setUsers((current) => current.filter((item) => item.id !== target.id))
+      setDeleteTarget(null)
+      notify(`${target.name} was removed from your team.`)
+    } catch (requestError) {
+      setDeleteTarget(null)
+      notify(getApiErrorMessage(requestError), 'error')
     }
   }
 
@@ -70,7 +73,7 @@ export default function Users() {
             <td><span className={`role-label ${user.role === 'Administrator' ? 'role-admin' : ''}`}>{user.role === 'Administrator' && <ShieldCheck size={14} />}{user.role}</span></td>
             <td><StatusBadge status={user.status} /></td>
             <td className="date-cell">{user.lastActive}</td>
-            <td><button className="row-action row-action-danger" onClick={() => remove(user)} aria-label={`Remove ${user.name}`} title="Remove member"><Trash2 size={15} /></button></td>
+            <td><button className="row-action row-action-danger" onClick={() => setDeleteTarget(user)} aria-label={`Remove ${user.name}`} title="Remove member"><Trash2 size={15} /></button></td>
           </tr>) : <tr><td colSpan="5"><EmptyState icon={Search} title="No team members found" description="Try another search or invite a new member." /></td></tr>}</tbody>
         </table></div>
         <div className="table-footer"><span>Showing <strong>{filtered.length}</strong> of <strong>{users.length}</strong> team members</span><span className="team-footer-note">Team records are managed by the EduManage API.</span></div>
@@ -85,6 +88,17 @@ export default function Users() {
             <SelectField label="Workspace role" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })} options={['Registrar', 'Faculty'].map((item) => ({ value: item, label: item }))} />
             <div className="modal-actions"><Button type="button" variant="secondary" onClick={() => setInviteOpen(false)}>Cancel</Button><Button type="submit"><Mail size={15} /> Send invitation</Button></div>
           </form>
+        </section>
+      </div>}
+      {deleteTarget && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDeleteTarget(null) }}>
+        <section className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="remove-user-title">
+          <span className="confirm-icon"><Trash2 size={20} /></span>
+          <h2 id="remove-user-title">Remove team member?</h2>
+          <p>Remove <strong>{deleteTarget.name}</strong> from your team?</p>
+          <div className="modal-actions">
+            <Button type="button" variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button type="button" variant="danger" onClick={confirmRemove}>Remove member</Button>
+          </div>
         </section>
       </div>}
     </>

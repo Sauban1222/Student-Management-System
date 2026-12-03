@@ -1,6 +1,8 @@
 import mongoose from 'mongoose'
+import { isDatabaseConnected } from '../config/database.js'
 import Counter from '../models/Counter.js'
 import Student from '../models/Student.js'
+import { memoryStore } from '../store/memoryStore.js'
 import HttpError from '../utils/HttpError.js'
 import { presentStudent } from '../utils/responses.js'
 
@@ -31,6 +33,10 @@ const studentSortFields = {
 const studentResponseFields = 'studentId fullName email phone gender department course enrollmentDate status year location address createdAt updatedAt'
 
 export async function listStudents(institutionId, query) {
+  if (!isDatabaseConnected()) {
+    return memoryStore.listStudents(institutionId, query)
+  }
+
   const filter = { institutionId }
   if (query.department) filter.department = query.department
   if (query.course) filter.course = query.course
@@ -73,12 +79,20 @@ export async function listStudents(institutionId, query) {
 }
 
 export async function getStudent(institutionId, id) {
+  if (!isDatabaseConnected()) {
+    return memoryStore.getStudent(institutionId, id)
+  }
+
   const student = await Student.findOne({ ...studentLookup(id), institutionId }).select(studentResponseFields)
   if (!student) throw new HttpError(404, 'Student not found.')
   return presentStudent(student)
 }
 
 export async function createStudent(institutionId, data) {
+  if (!isDatabaseConnected()) {
+    return memoryStore.createStudent(institutionId, data)
+  }
+
   const { sequence } = await Counter.findOneAndUpdate(
     { _id: institutionId.toString() },
     { $inc: { sequence: 1 } },
@@ -93,6 +107,10 @@ export async function createStudent(institutionId, data) {
 }
 
 export async function updateStudent(institutionId, id, data) {
+  if (!isDatabaseConnected()) {
+    return memoryStore.updateStudent(institutionId, id, data)
+  }
+
   const student = await Student.findOne({ ...studentLookup(id), institutionId })
   if (!student) throw new HttpError(404, 'Student not found.')
   Object.assign(student, toModelFields(data))
@@ -101,6 +119,10 @@ export async function updateStudent(institutionId, id, data) {
 }
 
 export async function deleteStudent(institutionId, id) {
+  if (!isDatabaseConnected()) {
+    return memoryStore.deleteStudent(institutionId, id)
+  }
+
   const student = await Student.findOneAndDelete({ ...studentLookup(id), institutionId }).select(studentResponseFields)
   if (!student) throw new HttpError(404, 'Student not found.')
   return presentStudent(student)
